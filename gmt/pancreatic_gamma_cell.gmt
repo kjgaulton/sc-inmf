@@ -1,0 +1,4 @@
+pancreas_gamma_cell_pp_gamma_cell_identity	pp gamma cell identity	PPY,PYY,TTR,PCSK1,PCSK2,CHGA,CHGB,FEV,RFX6,MAFB
+pancreas_gamma_cell_bihormonal_gamma_plasticity	bihormonal gamma plasticity	PPY,GCG,SST,INS,IAPP,PCSK1,PCSK2,CHGA,CHGB,FEV
+pancreas_gamma_cell_er_stress_upr	er stress upr	HSPA5,DDIT3,ATF4,XBP1,HERPUD1,DNAJB9,HSP90B1,MANF,PPP1R15A,PDIA4
+pancreas_gamma_cell_interferon_mhc_response	interferon mhc response	HLA-A,HLA-B,HLA-C,B2M,STAT1,ISG15,OAS1,MX1,IFIT1,CXCL10

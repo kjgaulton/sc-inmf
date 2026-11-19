@@ -1,0 +1,3 @@
+pancreas_pancreatic_active_stellate_activated_fibrotic_stellate	activated fibrotic stellate	ACTA2,TAGLN,COL1A1,COL1A2,COL3A1,FN1,POSTN,LOXL2,MMP2,TIMP1
+pancreas_pancreatic_active_stellate_inflammatory_stellate	inflammatory stellate	IL6,CXCL12,CCL2,CXCL8,CXCL1,CXCL2,TNFAIP3,NFKBIA,PTGS2,CCL20
+pancreas_pancreatic_active_stellate_proliferative_cell_cycle	proliferative cell cycle	MKI67,TOP2A,PCNA,CDK1,CCNB1,CENPF,BIRC5,UBE2C,CDC20,CDKN3

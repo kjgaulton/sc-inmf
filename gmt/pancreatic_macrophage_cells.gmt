@@ -1,0 +1,4 @@
+pancreas_macrophage_resident_complement_macrophage	resident complement macrophage	C1QA,C1QB,C1QC,MRC1,CD163,FOLR2,LYVE1,MSR1,MERTK,APOE
+pancreas_macrophage_inflammatory_monocyte_like_macrophage	inflammatory monocyte like macrophage	FCN1,S100A8,S100A9,VCAN,LYZ,IL1B,CXCL8,CCL2,NLRP3,CCR2
+pancreas_macrophage_antigen_presenting_macrophage	antigen presenting macrophage	HLA-DRA,HLA-DRB1,HLA-DPA1,HLA-DPB1,CD74,CIITA,HLA-DQA1,HLA-DQB1,CTSS,CD86
+pancreas_macrophage_lipid_phagocytic_macrophage	lipid phagocytic macrophage	TREM2,APOE,LPL,LGALS3,CD9,SPP1,CTSB,CTSL,FABP5,GPNMB

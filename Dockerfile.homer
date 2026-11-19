@@ -1,0 +1,121 @@
+# -----------------------------------------------------------------------
+# cRE-Link HOMER Motif Enrichment
+# Base: rocker/r-ver 4.4.2 (Ubuntu 22.04) -- same base/CRAN snapshot as the
+# NMF/Spectra/LIGER images in this repo, for consistency.
+#
+# Bakes in HOMER (http://homer.ucsd.edu/homer/) plus one genome data
+# package, so the container is fully self-contained at runtime (no
+# internet access or separate `configureHomer.pl -install <genome>` step
+# needed when you `docker run` it).
+#
+# NOTE: the genome data download is large (multiple GB for a whole-genome
+# package like hg38) and this build needs internet access to
+# homer.ucsd.edu to fetch HOMER itself and the genome package -- expect a
+# slow build the first time. Change --build-arg GENOME if you need a
+# different genome baked in (e.g. hg19, mm10); rebuild is required to add
+# another genome later, since it's fetched once at build time.
+# -----------------------------------------------------------------------
+FROM rocker/r-ver:4.4.2
+
+LABEL maintainer="kgaulton@health.ucsd.edu" \
+      description="HOMER motif enrichment on cRE sets derived from curated-state factor programs"
+
+ARG GENOME=hg38
+
+# -----------------------------------------------------------------------
+# System dependencies
+# perl (HOMER itself is Perl + precompiled Linux binaries), wget (HOMER's
+# own installer fetches everything over HTTP), and a few utilities HOMER's
+# scripts shell out to (zip/unzip for its data packages, ghostscript for
+# some plotting utilities).
+# -----------------------------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        perl \
+        wget \
+        ca-certificates \
+        zip \
+        unzip \
+        ghostscript \
+        make \
+        gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# -----------------------------------------------------------------------
+# HOMER installation
+# configureHomer.pl handles both the base HOMER install (precompiled
+# Linux binaries -- no local compilation needed) and genome-specific data
+# packages. Both are installed here so the image is self-contained.
+# -----------------------------------------------------------------------
+RUN mkdir -p /opt/homer
+WORKDIR /opt/homer
+RUN wget -q http://homer.ucsd.edu/homer/configureHomer.pl \
+    && perl configureHomer.pl -install homer \
+    && perl configureHomer.pl -install "${GENOME}"
+
+ENV PATH="/opt/homer/bin:${PATH}"
+
+# Smoke-test: findMotifsGenome.pl should be discoverable and runnable, and
+# the requested genome's data directory should actually exist.
+RUN which findMotifsGenome.pl \
+    && test -d "/opt/homer/data/genomes/${GENOME}" \
+    && echo "OK: HOMER installed with genome ${GENOME}"
+
+# COPY preserves the source files' permission bits, which may not be
+# world-readable depending on how HOMER's installer wrote them -- normalize
+# so `docker run --user $(id -u):$(id -g)` (recommended for output file
+# ownership) can still read genome/motif data at runtime.
+RUN chmod -R a+rX /opt/homer
+
+# -----------------------------------------------------------------------
+# R package installation
+# Pinned to the same Posit Package Manager CRAN snapshot used by the other
+# Dockerfiles in this repo, for consistency.
+# -----------------------------------------------------------------------
+ENV CRAN_SNAPSHOT="https://packagemanager.posit.co/cran/2025-06-01"
+
+RUN Rscript -e "\
+    install.packages( \
+        c('optparse', 'dplyr', 'readr'), \
+        repos = Sys.getenv('CRAN_SNAPSHOT'), \
+        Ncpus = parallel::detectCores() \
+    )"
+
+RUN Rscript -e "\
+    pkgs <- c('optparse', 'dplyr', 'readr'); \
+    for (p in pkgs) { \
+        library(p, character.only = TRUE); \
+        message('OK: ', p, ' ', as.character(packageVersion(p))) \
+    }; \
+    message('All packages OK')"
+
+# -----------------------------------------------------------------------
+# Script
+# nmf_utils.R is required by run_cre_homer_enrichment.R for the shared
+# celltype_tokens()/name_matches_celltype() helpers (CellType matching).
+# -----------------------------------------------------------------------
+WORKDIR /app
+COPY nmf_utils.R run_cre_homer_enrichment.R ./
+RUN chmod -R a+rX /app
+
+# Mount point for input/output data
+RUN mkdir /data
+WORKDIR /data
+
+# -----------------------------------------------------------------------
+# Entrypoint
+# Pass arguments directly:
+#   docker run --rm --user $(id -u):$(id -g) \
+#     -v $(pwd):/data \
+#     cre-homer-enrichment \
+#     --outdir /data/pipeline_output/ \
+#     --cre_links /data/cre_gene_links.tsv \
+#     --genome hg38 \
+#     --n_top_genes 100
+#
+# --genome at runtime must match a genome actually baked into this image
+# (see --build-arg GENOME above) -- it selects which of the image's
+# installed genome data directories HOMER reads, it does not download a
+# new one (no internet access assumed at runtime).
+# -----------------------------------------------------------------------
+ENTRYPOINT ["Rscript", "/app/run_cre_homer_enrichment.R"]
+CMD ["--help"]

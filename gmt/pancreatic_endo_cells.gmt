@@ -1,0 +1,5 @@
+pancreas_endothelial_pan_endothelial_identity	pan endothelial identity	PECAM1,VWF,CDH5,KDR,FLT1,EMCN,CLDN5,ESAM,PLVAP,ACKR1
+pancreas_endothelial_islet_specific_endothelial	islet specific endothelial	COL13A1,ESM1,PLVAP,UNC5B,LAMA4,KDR,THBS1,CXCR4,ACE,F2RL3
+pancreas_endothelial_acinar_specific_endothelial	acinar specific endothelial	GPIHBP1,CCL14,CD74,AQP1,KLF4,KLF2,HLA-DRA,HLA-DRB1
+pancreas_endothelial_inflammatory_endothelial	inflammatory endothelial	ICAM1,VCAM1,SELE,SELP,CCL2,CXCL8,CXCL1,NFKBIA,TNFAIP3,RELB
+pancreas_endothelial_angiogenic_tip_endothelial	angiogenic tip endothelial	ESM1,DLL4,KDR,FLT1,ANGPT2,CXCR4,APLN,SOX17,EFNB2,PDGFB

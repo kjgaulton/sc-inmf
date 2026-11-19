@@ -1,0 +1,4 @@
+pancreas_alpha_cell_alpha_cell_identity	alpha cell identity	GCG,ARX,IRX2,MAFB,GC,TM4SF4,TTR,DPP4,PCSK2,FEV
+pancreas_alpha_cell_er_stress_upr	er stress upr	HSPA5,DDIT3,ATF4,XBP1,HERPUD1,DNAJB9,HSP90B1,MANF,PPP1R15A,PDIA4
+pancreas_alpha_cell_interferon_mhc_response	interferon mhc response	HLA-A,HLA-B,HLA-C,B2M,STAT1,ISG15,OAS1,MX1,IFIT1,CXCL10
+pancreas_alpha_cell_proliferative_cell_cycle	proliferative cell cycle	MKI67,TOP2A,PCNA,CDK1,CCNB1,CENPF,BIRC5,UBE2C,CDC20,CDKN3

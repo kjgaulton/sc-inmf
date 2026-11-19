@@ -1,0 +1,4 @@
+pancreas_acinar_cell_acinar_digestive_enzyme_identity	acinar digestive enzyme identity	PRSS1,PRSS2,CPA1,CPA2,CPB1,CTRB1,CTRB2,CELA3A,CELA3B,PNLIP
+pancreas_acinar_cell_acinar_reg_positive_injury_response	acinar reg positive injury response	REG1A,REG1B,REG3A,REG3G,SPINK1,PDIA2,AGR2,HSPA5,XBP1,DMBT1
+pancreas_acinar_cell_acinar_to_ductal_metaplasia	acinar to ductal metaplasia	KRT19,KRT8,KRT18,SOX9,CLDN4,TFF1,TFF2,MMP7,SPINK1,REG3A
+pancreas_acinar_cell_er_stress_upr	er stress upr	HSPA5,XBP1,PDIA2,PDIA4,HSP90B1,DNAJB9,MANF,HERPUD1,ATF4,DDIT3

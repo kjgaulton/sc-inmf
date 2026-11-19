@@ -1,0 +1,31 @@
+# R
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Pipeline outputs (large data files)
+*.rds
+*.RDS
+*.h5ad
+*.h5
+*.loom
+*.csv
+*.tsv
+*.pdf
+*.png
+*.pdf
+
+# But keep example GMTs
+!example_signatures.gmt
+!pancreatic_beta_cell.gmt
+
+# Docker
+.dockerignore

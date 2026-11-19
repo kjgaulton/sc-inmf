@@ -1,0 +1,4 @@
+pancreas_ductal_cell_ductal_epithelial_identity	ductal epithelial identity	KRT19,KRT7,EPCAM,SOX9,CFTR,MUC1,SPP1,SLC4A4,CLDN1,ANXA4
+pancreas_ductal_cell_mucinous_secretory_ductal	mucinous secretory ductal	MUC5B,MUC5AC,TFF1,TFF2,TFF3,AGR2,SPDEF,CLDN18,ANXA10,CTSE
+pancreas_ductal_cell_inflammatory_ductal	inflammatory ductal	SPP1,CXCL8,CXCL1,CXCL2,CCL20,NFKBIA,TNFAIP3,ICAM1,HLA-DRA,CD74
+pancreas_ductal_cell_proliferative_cell_cycle	proliferative cell cycle	MKI67,TOP2A,PCNA,CDK1,CCNB1,CENPF,BIRC5,UBE2C,CDC20,CDKN3

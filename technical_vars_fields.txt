@@ -1,0 +1,14 @@
+ncount_rna
+nfeature_rna
+rna_total_reads
+rna_uniquely_mapped_reads
+rna_umis
+rna_pct_mitochondrial
+biosample_cold_ischaemia_time__hours_
+hospital_stay__hours_
+ieq_pancreas_weight__grams_
+cell_probability
+pre_shipment_culture_time__hours_
+purity__percentage_
+prep_viability__percentage_
+post_cellbender_umis

@@ -1,0 +1,54 @@
+# -----------------------------------------------------------------------
+# MAGMA program x GWAS enrichment
+# Base: rocker/r-ver 4.4.2 -- same base/CRAN snapshot as the other images.
+# Bakes in the MAGMA binary (https://cncr.nl/research/magma/). The gene
+# location file and LD reference panel are NOT baked in -- mount them under
+# /data at runtime.
+#
+# MAGMA_URL is the static Linux build download; if it changes, get the
+# current link from the MAGMA page and pass --build-arg MAGMA_URL=...
+# Build:  docker build -f Dockerfile.magma -t magma-enrichment .
+# -----------------------------------------------------------------------
+FROM rocker/r-ver:4.4.2
+
+LABEL maintainer="kgaulton@health.ucsd.edu" \
+      description="MAGMA gene-set enrichment of curated-state factor programs for GWAS traits"
+
+ARG MAGMA_URL="https://vu.data.surfsara.nl/index.php/s/zkKbNeNOZAhFXZB/download"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        wget ca-certificates unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /tmp/magma && cd /tmp/magma \
+    && wget -q -O magma.zip "${MAGMA_URL}" \
+    && unzip -q magma.zip \
+    && cp "$(find . -type f -name magma | head -n 1)" /usr/local/bin/magma \
+    && chmod a+rx /usr/local/bin/magma \
+    && rm -rf /tmp/magma \
+    && magma --version
+
+ENV CRAN_SNAPSHOT="https://packagemanager.posit.co/cran/2025-06-01"
+
+RUN Rscript -e "\
+    install.packages(c('optparse', 'vroom'), \
+        repos = Sys.getenv('CRAN_SNAPSHOT'), Ncpus = parallel::detectCores())"
+
+RUN Rscript -e "\
+    for (p in c('optparse', 'vroom')) { \
+        library(p, character.only = TRUE); \
+        message('OK: ', p, ' ', as.character(packageVersion(p))) \
+    }"
+
+WORKDIR /app
+COPY run_magma_enrichment.R ./
+RUN chmod -R a+rX /app
+
+RUN mkdir /data
+WORKDIR /data
+
+# docker run --rm --user $(id -u):$(id -g) -v $(pwd):/data magma-enrichment \
+#   --outdir /data/pipeline_output/ --gwas_manifest /data/gwas_manifest.tsv \
+#   --gene_loc /data/NCBI37.3.gene.loc --bfile /data/g1000_eur
+ENTRYPOINT ["Rscript", "/app/run_magma_enrichment.R"]
+CMD ["--help"]

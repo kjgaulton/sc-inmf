@@ -1,0 +1,9 @@
+pancreas_beta_cell_mature_beta_cell_identity	mature beta cell identity	INS,IAPP,MAFA,PDX1,NKX6-1,NEUROD1,PCSK1,PCSK2,SLC30A8,G6PC2
+pancreas_beta_cell_secretory_granule_beta_function	secretory granule beta function	INS,IAPP,CHGA,CHGB,PCSK1,PCSK2,SYT7,SYT13,ABCC8,KCNJ11
+pancreas_beta_cell_er_stress_upr	er stress upr	HSPA5,DDIT3,ATF4,XBP1,HERPUD1,DNAJB9,HSP90B1,MANF,PPP1R15A,PDIA4
+pancreas_beta_cell_interferon_mhc_response	interferon mhc response	HLA-A,HLA-B,HLA-C,B2M,STAT1,ISG15,OAS1,MX1,IFIT1,CXCL10
+pancreas_beta_cell_oxidative_mitochondrial_stress	oxidative mitochondrial stress	HMOX1,NQO1,SOD2,TXN,TXNRD1,HSPD1,ATF5,LONP1,PRDX1,GPX1
+pancreas_beta_cell_disallowed_gene_reexpression	disallowed gene reexpression	LDHA,SLC16A1,HK1,HK2,PDGFRA,YAP1,IGFBP4,MAFB,HSD11B1,REST
+pancreas_beta_cell_dedifferentiation_low_identity	dedifferentiation low identity	ALDH1A3,CD81,MAFB,SOX9,NEUROG3,HES1,ID1,LDHA,SLC16A1,HK1
+pancreas_beta_cell_senescence_like	senescence like	CDKN1A,CDKN2A,CDKN2B,SERPINE1,IGFBP3,GLB1,BCL2,TP53BP1,GADD45A,IL6
+pancreas_beta_cell_proliferative_cell_cycle	proliferative cell cycle	MKI67,TOP2A,PCNA,CDK1,CCNB1,CENPF,BIRC5,UBE2C,CDC20,CDKN3
