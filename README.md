@@ -1,4 +1,4 @@
-# sc-inmf
+# Gene program and cell state inference with iNMF
 
 Curated-state-aware integrative NMF (iNMF) of single-cell RNA-seq data using [rliger](https://github.com/welch-lab/liger), plus downstream analyses: diagnostics, factor summary, enrichment tests (fgsea, cRE motif/HOMER, MAGMA GWAS), cell clustering into states, and per-donor pseudobulk TPM.
 
