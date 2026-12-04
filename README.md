@@ -15,6 +15,7 @@ Sister repositories: [sc-nmf](https://github.com/kjgaulton/sc-nmf) (seeded NMF) 
 | `plot_diagnostics.R`, `summarize_factors.R` | Diagnostic PDF report and per-factor summary (run automatically by the pipeline) |
 | `build_gene_lengths.R` | GENCODE gene lengths for the `--donor_col` pseudobulk TPM output |
 | `cluster_cells_by_factors.R` | Cluster cells on factor scores; program usage per cluster, reproducibility across studies/samples, UMAPs, differential abundance by phenotype |
+| `compare_programs_between_celltypes.R` | Correlate gene-program loadings between two cell types (Spearman by default) with significance, mutual best matches and top-gene overlap |
 | `run_cre_homer_enrichment.R` | HOMER motif enrichment in cREs linked to each program's genes |
 | `run_magma_enrichment.R` | MAGMA gene-set enrichment of programs for GWAS traits |
 | `run_fgsea_factors.R`, `run_fgsea_gmt.R`, `run_fgsea_factor_loadings.R`, `run_fgsea_factor_loadings_directional.R` | fgsea enrichment scripts |
@@ -342,5 +343,6 @@ Works unmodified with `factor_gene_programs.csv` from any of the three pipelines
 Each script is documented in its header comment (`Rscript <script> --help` for options).
 
 - **Clustering / states**: `cluster_cells_by_factors.R --outdir <liger_out> --seurat obj.rds --study_col study --sample_col donor --phenotype_cols disease` writes clusters, program usage per cluster, study/sample reproducibility, `cluster_umaps.pdf` and abundance tests to `<outdir>/clustering/`. In Docker: `docker run ... --entrypoint Rscript <image> /app/cluster_cells_by_factors.R ...`.
+- **Cross-cell-type program comparison**: `compare_programs_between_celltypes.R --programs_a <outA> --label_a AT2 --programs_b <outB> --label_b AT1 --out_dir <dir>` writes the correlation matrix, per-pair significance and a heatmap.
 - **cRE motif enrichment**: build `Dockerfile.homer`, then `run_cre_homer_enrichment.R --outdir <liger_out> --cre_links links.tsv --genome hg38`.
 - **MAGMA**: build `Dockerfile.magma`, then `run_magma_enrichment.R --outdir <liger_out> --gwas_manifest manifest.tsv --gene_loc NCBI37.3.gene.loc --bfile g1000_eur`.

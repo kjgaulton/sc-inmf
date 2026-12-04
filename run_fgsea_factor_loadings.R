@@ -80,6 +80,8 @@ opt_list <- list(
               help="Min gene set size for fgsea [default: 5]"),
   make_option("--max_size",        type="integer",   default=500,
               help="Max gene set size for fgsea [default: 500]"),
+  make_option("--eps",             type="double",    default=1e-50,
+              help="fgseaMultilevel eps: smallest p-value to resolve. 0 can make very strongly enriched sets run for hours; 1e-50 is effectively unbounded but fast [default: 1e-50]"),
   make_option("--nperm",           type="integer",   default=1000,
               help="Permutations for fgseaMultilevel's nPermSimple fallback [default: 1000]"),
   make_option("--filter_sets",     type="character", default=NULL,
@@ -235,7 +237,14 @@ run_fgsea_for_factor <- function(factor_name) {
   ranks_df <- fp %>%
     select(gene, loading = all_of(factor_name)) %>%
     filter(!is.na(loading))
-  ranks <- sort(deframe(ranks_df), decreasing=TRUE)
+  ranks <- deframe(ranks_df)
+  # Sparse loadings (many identical values, e.g. exact zeros) make fgseaMultilevel
+  # slow/unstable; break ties with negligible noise (seeded, so reproducible).
+  if (anyDuplicated(ranks)) {
+    sdv <- sd(ranks); if (!is.finite(sdv) || sdv == 0) sdv <- 1
+    ranks <- ranks + rnorm(length(ranks), sd = sdv * 1e-8)
+  }
+  ranks <- sort(ranks, decreasing=TRUE)
 
   set_sizes <- sapply(gene_sets, function(gs) sum(gs %in% names(ranks)))
   testable  <- set_sizes >= opt$min_size & set_sizes <= opt$max_size
@@ -252,9 +261,10 @@ run_fgsea_for_factor <- function(factor_name) {
     stats       = ranks,
     minSize     = opt$min_size,
     maxSize     = opt$max_size,
-    eps         = 0,
+    eps         = opt$eps,
     nPermSimple = opt$nperm
   )
+  message(sprintf("  [%s] done", factor_name))
 
   res %>%
     mutate(

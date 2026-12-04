@@ -70,6 +70,8 @@ opt_list <- list(
               help="Min gene set size for fgsea [default: 5]"),
   make_option("--max_size",    type="integer",   default=500,
               help="Max gene set size for fgsea [default: 500]"),
+  make_option("--eps",         type="double",    default=1e-50,
+              help="fgseaMultilevel eps (smallest p-value resolved). 0 can make strongly enriched sets run for hours [default: 1e-50]"),
   make_option("--nperm",       type="integer",   default=1000,
               help="Permutations for fgseaSimple fallback [default: 1000]"),
   make_option("--filter_sets", type="character", default=NULL,
@@ -297,7 +299,7 @@ res <- fgseaMultilevel(
   stats       = ranks,
   minSize     = opt$min_size,
   maxSize     = opt$max_size,
-  eps         = 0,
+  eps         = opt$eps,
   nPermSimple = opt$nperm
 )
 
