@@ -1,6 +1,6 @@
 # Gene program and cell state inference with iNMF
 
-Curated-state-aware integrative NMF (iNMF) of single-cell RNA-seq data using [rliger](https://github.com/welch-lab/liger), plus downstream analyses: diagnostics, factor summary, enrichment tests (fgsea, cRE motif/HOMER, MAGMA GWAS), cell clustering into states, and per-donor pseudobulk TPM.
+Integrative NMF (iNMF) of single-cell RNA-seq data using [rliger](https://github.com/welch-lab/liger), plus downstream analyses: diagnostics, factor summary, enrichment tests (fgsea, cRE motif/HOMER, MAGMA GWAS), cell clustering into states, and per-donor pseudobulk TPM.
 
 Sister repositories: [sc-nmf](https://github.com/kjgaulton/sc-nmf) (seeded NMF) and [sc-nmf-spectra](https://github.com/kjgaulton/sc-nmf-spectra) (Spectra). All three write the same core outputs (`cell_factor_scores.csv`, `factor_gene_programs.csv`, ...), so the downstream scripts here also run on their outputs.
 
