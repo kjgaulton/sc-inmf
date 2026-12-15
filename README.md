@@ -67,6 +67,8 @@ Rscript run_liger_nmf.R \
   --outdir     liger_results/
 ```
 
+For AnnData input, use `--h5ad my_cells.h5ad` in place of `--seurat` (requires the `anndata` R package; `--assay` is ignored, `--layer` optionally selects an `adata.layers` entry instead of `adata.X`, and `--umi_col`/`--mito_col` name `obs` columns). Everything else is identical.
+
 ### Key options
 
 Preprocessing options (`--assay`, `--layer`, `--subset_col`/`--subset_val`, `--min_umi`/`--max_umi`/`--max_mito`, `--umi_col`/`--mito_col`, `--max_cells`, `--min_cells_per_gene`/`--min_genes_per_cell`, `--scale_factor`, `--no_filter_mt`/`--no_filter_ribo`, `--n_hvg`, `--rng_seed`, `--n_top_genes`, `--skip_diagnostics`, `--diag_meta_cols`, `--diag_n_top`, `--diag_max_cells`) are **identical in name and behavior** to the Spectra pipeline — see the table above. Differences and LIGER-specific additions:
@@ -243,7 +245,7 @@ Pages produced:
 5. **Cell score distributions** — violin + boxplot per factor (pseudo-log scale)
 6. **Top-gene bubble plot** — top N genes across all factors simultaneously
 7. **Per-factor gene loading bars** — individual bar charts, multiple per page
-8. **UMAP feature plots** *(optional, requires `--seurat`)* — factor scores projected onto UMAP
+8. **UMAP feature plots** *(optional, requires `--seurat` or `--h5ad`)* — factor scores projected onto UMAP
 
 ### Dependencies
 
