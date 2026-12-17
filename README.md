@@ -2,9 +2,7 @@
 
 Integrative NMF (iNMF) of single-cell RNA-seq data using [rliger](https://github.com/welch-lab/liger), plus downstream analyses: diagnostics, factor summary, enrichment tests (fgsea, cRE motif/HOMER, MAGMA GWAS), cell clustering into states, and per-donor pseudobulk TPM.
 
-Sister repositories: [sc-nmf](https://github.com/kjgaulton/sc-nmf) (seeded NMF) and [sc-nmf-spectra](https://github.com/kjgaulton/sc-nmf-spectra) (Spectra). All three write the same core outputs (`cell_factor_scores.csv`, `factor_gene_programs.csv`, ...), so the downstream scripts here also run on their outputs.
-
-> Note: sections below were carried over from the combined repository and may still mention the NMF and Spectra pipelines.
+Sister repositories: [sc-nmf](https://github.com/kjgaulton/sc-nmf) (seeded NMF) and [sc-nmf-spectra](https://github.com/kjgaulton/sc-nmf-spectra) (Spectra). All three write the same core outputs (`cell_factor_scores.csv`, `factor_gene_programs.csv`, ...), so the downstream scripts here also run on their outputs.  
 
 ## Repository Contents
 
@@ -50,7 +48,7 @@ Lines beginning with `#` are treated as comments and skipped. Duplicate gene nam
 
 ## LIGER Pipeline (R)
 
-LIGER's integrative NMF (iNMF) jointly factorizes one or more datasets into a shared gene-loading matrix (`W`) and dataset-specific cell-loading matrices (`H`), aligned via quantile normalization. Unlike NMF's seeded `H` init or Spectra's Bayesian gene-set prior, **iNMF has no native mechanism for injecting curated gene sets into the factorization itself.** This pipeline:
+LIGER's integrative NMF (iNMF) jointly factorizes one or more datasets into a shared gene-loading matrix (`W`) and dataset-specific cell-loading matrices (`H`), aligned via quantile normalization. This pipeline:
 
 1. Runs fully unsupervised iNMF at rank `k` = number of curated states (or `--n_factors`)
 2. Keeps factors **generically named** — `<prefix>_factor1`, `<prefix>_factor2`, ... (`--factor_prefix`, default `"Factor"`, or the `--stratify_col` value when stratifying, e.g. `Alpha_factor1`) — factors are never renamed or forced to match a curated state
