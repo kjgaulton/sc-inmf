@@ -107,7 +107,8 @@ read_var_list <- function(path) {
 #' and before expression matrix extraction. Subsampling is handled separately
 #' (after HVG selection) via subsample_cells().
 #'
-#' @param seurat_obj   A Seurat object.
+#' @param seurat_obj   A Seurat object, or an "h5ad_data" list (see
+#'                     read_h5ad_matrix() in nmf_liger_utils.R).
 #' @param min_umi      Minimum UMI count per cell (NULL = no lower bound).
 #' @param max_umi      Maximum UMI count per cell (NULL = no upper bound).
 #' @param max_mito     Maximum percent mitochondrial reads, 0–100 (NULL = no filter).
@@ -120,7 +121,8 @@ filter_cells <- function(seurat_obj,
                          max_mito = NULL,
                          umi_col  = "nCount_RNA",
                          mito_col = "percent.mt") {
-  meta    <- seurat_obj@meta.data
+  is_h5ad <- inherits(seurat_obj, "h5ad_data")
+  meta    <- if (is_h5ad) seurat_obj$meta else seurat_obj@meta.data
   keep    <- rep(TRUE, nrow(meta))
   n_start <- sum(keep)
 
@@ -158,6 +160,11 @@ filter_cells <- function(seurat_obj,
   n_kept <- sum(keep)
   message(sprintf("QC filtering: %d -> %d cells retained (removed %d)",
                   n_start, n_kept, n_start - n_kept))
+  if (is_h5ad) {
+    seurat_obj$counts <- seurat_obj$counts[, keep, drop = FALSE]
+    seurat_obj$meta   <- meta[keep, , drop = FALSE]
+    return(seurat_obj)
+  }
   seurat_obj[, keep]
 }
 

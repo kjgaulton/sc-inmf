@@ -44,12 +44,13 @@
 #     --outdir      path/to/output_dir \
 #     [options]
 #
+# (Use --h5ad path/to/data.h5ad instead of --seurat for AnnData input; the
+# format is auto-detected and everything else is identical.)
 # See Rscript run_liger_nmf.R --help for all options.
 # -----------------------------------------------------------------------
 
 suppressPackageStartupMessages({
   library(optparse)
-  library(Seurat)
   library(rliger)
 })
 
@@ -59,7 +60,12 @@ option_list <- list(
 
   # Required (same as Spectra/NMF)
   make_option(c("--seurat", "-s"), type = "character", default = NULL,
-              help = "[REQUIRED] Path to Seurat object (.rds)"),
+              help = "[REQUIRED, or --h5ad] Path to Seurat object (.rds)"),
+  make_option(c("--h5ad", "-a"), type = "character", default = NULL,
+              help = paste("[REQUIRED, or --seurat] Path to AnnData file (.h5ad). Input format is",
+                           "auto-detected: --h5ad (or a --seurat path ending in .h5ad) is read as",
+                           "AnnData; anything else as a Seurat .rds. For h5ad, --assay is ignored",
+                           "and --umi_col/--mito_col refer to obs columns.")),
   make_option(c("--signatures", "-g"), type = "character", default = NULL,
               help = paste("[REQUIRED] Path to GMT file (.gmt).",
                            "Format per row: name<TAB>description<TAB>gene1,gene2,...")),
@@ -135,8 +141,9 @@ option_list <- list(
   # Seurat extraction (same as Spectra)
   make_option("--assay", type = "character", default = "RNA",
               help = "Seurat assay to use [default: RNA]"),
-  make_option("--layer", type = "character", default = "counts",
-              help = "Layer/slot to extract [default: counts]. LIGER requires raw counts."),
+  make_option("--layer", type = "character", default = NULL,
+              help = paste("Layer/slot to extract. LIGER requires raw counts. [default: 'counts' for",
+                           "Seurat; for h5ad, adata.X unless a layers entry is named here]")),
 
   # Cell subset (same as Spectra/NMF)
   make_option("--subset_col", type = "character", default = NULL,
@@ -300,13 +307,17 @@ opt <- parse_args(parser)
 
 # ---- Validate required inputs ------------------------------------------
 
-if (is.null(opt$seurat))     { print_help(parser); stop("--seurat is required.", call. = FALSE) }
+if (is.null(opt$seurat) && is.null(opt$h5ad)) { print_help(parser); stop("--seurat or --h5ad is required.", call. = FALSE) }
+# Input format detection: --h5ad, or a .h5ad path given via --seurat, means AnnData.
+input_path <- if (!is.null(opt$h5ad)) opt$h5ad else opt$seurat
+is_h5ad    <- !is.null(opt$h5ad) || grepl("\\.h5ad$", opt$seurat, ignore.case = TRUE)
+if (!is_h5ad && is.null(opt$layer)) opt$layer <- "counts"
 if (is.null(opt$signatures)) { print_help(parser); stop("--signatures is required.", call. = FALSE) }
 if (!is.null(opt$donor_col) && is.null(opt$genome)) {
   stop("--genome is required when --donor_col is set (needed for gene-length/TPM normalization).",
        call. = FALSE)
 }
-if (!file.exists(opt$seurat))     stop("Seurat file not found: ", opt$seurat, call. = FALSE)
+if (!file.exists(input_path))     stop("Input file not found: ", input_path, call. = FALSE)
 if (!file.exists(opt$signatures)) stop("Signatures file not found: ", opt$signatures, call. = FALSE)
 if (!is.null(opt$blacklist_gmt) && !file.exists(opt$blacklist_gmt))
   stop("Blacklist GMT file not found: ", opt$blacklist_gmt, call. = FALSE)
@@ -348,8 +359,14 @@ if (!is.null(opt$technical_vars_file)) {
   technical_vars <- read_var_list(opt$technical_vars_file)
 }
 
-message("\nLoading Seurat object: ", opt$seurat)
-seurat_obj_full <- readRDS(opt$seurat)
+if (is_h5ad) {
+  message("\nLoading h5ad: ", input_path)
+  seurat_obj_full <- read_h5ad_matrix(input_path, layer = opt$layer)
+} else {
+  suppressPackageStartupMessages(library(Seurat))  # only needed for .rds input
+  message("\nLoading Seurat object: ", input_path)
+  seurat_obj_full <- readRDS(input_path)
+}
 
 k_grid <- seq(opt$k_grid_min, opt$k_grid_max, by = opt$k_grid_step)
 
@@ -362,12 +379,12 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
 
   # ---- Optional cell subset (--subset_col/--subset_val) ----
   if (!is.null(opt$subset_col) && !is.null(opt$subset_val)) {
-    if (!opt$subset_col %in% colnames(seurat_obj@meta.data)) {
-      stop("subset_col '", opt$subset_col, "' not found in Seurat metadata.", call. = FALSE)
+    if (!opt$subset_col %in% colnames(get_cell_meta(seurat_obj))) {
+      stop("subset_col '", opt$subset_col, "' not found in cell metadata.", call. = FALSE)
     }
     keep_vals <- trimws(strsplit(opt$subset_val, ",")[[1]])
-    cell_mask <- seurat_obj@meta.data[[opt$subset_col]] %in% keep_vals
-    seurat_obj <- seurat_obj[, cell_mask]
+    cell_mask <- get_cell_meta(seurat_obj)[[opt$subset_col]] %in% keep_vals
+    seurat_obj <- subset_cells(seurat_obj, cell_mask)
     message(sprintf("Subset to %d cells where %s in {%s}",
                     sum(cell_mask), opt$subset_col, paste(keep_vals, collapse = ", ")))
   }
@@ -396,7 +413,7 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
       opt$genome, opt$gene_length_cache_dir, gtf_url = opt$gtf_url
     )
     pb <- compute_donor_pseudobulk_tpm(
-      pb_counts_mat, seurat_obj@meta.data, opt$donor_col,
+      pb_counts_mat, get_cell_meta(seurat_obj), opt$donor_col,
       gene_lengths, min_cells_per_donor = opt$min_cells_per_donor
     )
     write_pseudobulk_outputs(pb, run_outdir)
@@ -441,7 +458,7 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
   # ---- Split into per-batch datasets (--batch_col; default = 1 dataset) ----
   message("\nPreparing LIGER dataset(s)...")
   counts_list <- split_by_batch(
-    counts_mat, seurat_obj@meta.data,
+    counts_mat, get_cell_meta(seurat_obj),
     batch_col = opt$batch_col, min_cells_per_batch = opt$min_cells_per_batch
   )
 
@@ -470,7 +487,7 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
   # ---- Save results (same schema as Spectra/NMF) ----
   message("\nExtracting and saving results...")
   params <- list(
-    seurat = opt$seurat, signatures = opt$signatures, outdir = run_outdir,
+    seurat = input_path, signatures = opt$signatures, outdir = run_outdir,
     assay = opt$assay, layer = opt$layer,
     subset_col = opt$subset_col, subset_val = opt$subset_val,
     min_umi = opt$min_umi, max_umi = opt$max_umi, max_mito = opt$max_mito,
@@ -496,7 +513,7 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
 
   save_liger_results(
     liger_obj, signatures = signatures, counts_mat = counts_mat,
-    cell_meta = seurat_obj@meta.data, out_dir = run_outdir,
+    cell_meta = get_cell_meta(seurat_obj), out_dir = run_outdir,
     n_top_genes = opt$n_top_genes, params = params, scale_factor = opt$scale_factor,
     factor_prefix = factor_prefix, celltype_label = celltype_label,
     blacklist = blacklist, technical_vars = technical_vars,
@@ -521,7 +538,7 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
     } else {
       pdf_path <- file.path(run_outdir, "diagnostics.pdf")
       diag_cmd <- c(
-        diag_script, "--outdir", run_outdir, "--seurat", opt$seurat,
+        diag_script, "--outdir", run_outdir, if (is_h5ad) "--h5ad" else "--seurat", input_path,
         "--pdf", pdf_path, "--n_top", opt$diag_n_top, "--max_cells", opt$diag_max_cells
       )
       if (!is.null(opt$cell_type_col)) diag_cmd <- c(diag_cmd, "--cell_type_col", opt$cell_type_col)
@@ -566,16 +583,16 @@ run_one_liger_pipeline <- function(seurat_obj, run_outdir, factor_prefix = "Fact
 # ---------------------------------------------------------------------------
 
 if (!is.null(opt$stratify_col)) {
-  if (!opt$stratify_col %in% colnames(seurat_obj_full@meta.data)) {
-    stop("--stratify_col '", opt$stratify_col, "' not found in Seurat metadata.", call. = FALSE)
+  if (!opt$stratify_col %in% colnames(get_cell_meta(seurat_obj_full))) {
+    stop("--stratify_col '", opt$stratify_col, "' not found in cell metadata.", call. = FALSE)
   }
-  groups <- unique(seurat_obj_full@meta.data[[opt$stratify_col]])
+  groups <- unique(get_cell_meta(seurat_obj_full)[[opt$stratify_col]])
   message(sprintf("\n--stratify_col '%s': %d group(s) found: %s",
                   opt$stratify_col, length(groups), paste(groups, collapse = ", ")))
 
   for (g in groups) {
     message(sprintf("\n\n########## Stratum: %s ##########", g))
-    cell_mask <- seurat_obj_full@meta.data[[opt$stratify_col]] == g
+    cell_mask <- get_cell_meta(seurat_obj_full)[[opt$stratify_col]] == g
     n_avail <- sum(cell_mask)
 
     if (n_avail < opt$min_cells_per_stratum) {
@@ -584,14 +601,14 @@ if (!is.null(opt$stratify_col)) {
       next
     }
 
-    cells_keep <- colnames(seurat_obj_full)[cell_mask]
+    cells_keep <- rownames(get_cell_meta(seurat_obj_full))[cell_mask]
     if (!is.null(opt$max_cells_per_stratum) && n_avail > opt$max_cells_per_stratum) {
       set.seed(opt$rng_seed)
       cells_keep <- sample(cells_keep, opt$max_cells_per_stratum)
       message(sprintf("Capped '%s' to %d cells (from %d)", g, length(cells_keep), n_avail))
     }
 
-    seurat_sub <- seurat_obj_full[, cells_keep]
+    seurat_sub <- subset_cells(seurat_obj_full, cells_keep)
     run_outdir <- file.path(opt$outdir, gsub("[^A-Za-z0-9_.-]", "_", as.character(g)))
     # Default factor-name prefix to the stratum value (e.g. "Alpha" ->
     # "Alpha_factor1") so factors stay unique/traceable if outputs from

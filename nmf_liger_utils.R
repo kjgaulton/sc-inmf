@@ -40,9 +40,9 @@ suppressPackageStartupMessages({
 #' nmf_utils.R (min_cells_per_gene, min_genes_per_cell) but does NOT
 #' log-normalize -- LIGER's normalize()/scaleNotCenter() need raw counts.
 #'
-#' @param seurat_obj  A Seurat object.
-#' @param assay       Assay to use (default "RNA").
-#' @param layer       Layer/slot to extract (default "counts").
+#' @param seurat_obj  A Seurat object, or an "h5ad_data" list from read_h5ad_matrix().
+#' @param assay       Assay to use (default "RNA"; ignored for h5ad).
+#' @param layer       Layer/slot to extract (default "counts"; ignored for h5ad).
 #' @param min_cells   Minimum cells a gene must be detected in.
 #' @param min_genes   Minimum genes a cell must express.
 #' @return A sparse dgCMatrix, genes x cells, raw (non-negative) counts.
@@ -51,7 +51,8 @@ extract_counts_matrix <- function(seurat_obj,
                                   layer      = "counts",
                                   min_cells  = 10,
                                   min_genes  = 200) {
-  mat <- tryCatch(
+  # h5ad input: matrix was already read (and layer chosen) by read_h5ad_matrix()
+  mat <- if (inherits(seurat_obj, "h5ad_data")) seurat_obj$counts else tryCatch(
     Seurat::GetAssayData(seurat_obj, assay = assay, layer = layer),
     error = function(e)
       Seurat::GetAssayData(seurat_obj, assay = assay, slot = layer)
@@ -843,4 +844,57 @@ save_liger_results <- function(liger_obj, signatures, counts_mat, cell_meta,
   message("Run summary written: ", file.path(out_dir, "run_summary.txt"))
 
   invisible(NULL)
+}
+
+
+# ---------------------------------------------------------------------------
+# h5ad input support (alternative to a Seurat .rds)
+# ---------------------------------------------------------------------------
+# An h5ad is read into a plain list of class "h5ad_data" (counts = genes x
+# cells, meta = obs). filter_cells() (nmf_utils.R) and extract_counts_matrix()
+# (above) accept it in place of a Seurat object; the helpers below cover the
+# remaining Seurat touchpoints (@meta.data, [, cells]) in run_liger_nmf.R.
+
+#' Read an .h5ad into an "h5ad_data" list (genes x cells counts + obs).
+#'
+#' @param path   Path to .h5ad file.
+#' @param layer  Optional entry of adata$layers to use INSTEAD of adata$X
+#'               (e.g. "counts" if X holds normalized data). NULL = adata$X.
+#' @return list(counts = genes x cells dgCMatrix, meta = adata$obs), class "h5ad_data".
+read_h5ad_matrix <- function(path, layer = NULL) {
+  suppressPackageStartupMessages(library(anndata))
+  adata <- anndata::read_h5ad(path)
+  X <- adata$X
+  if (!is.null(layer)) {
+    if (!layer %in% names(adata$layers)) {
+      stop("--layer '", layer, "' not found in h5ad layers (available: ",
+           paste(names(adata$layers), collapse = ", "), ")", call. = FALSE)
+    }
+    X <- adata$layers[[layer]]
+  }
+  # anndata stores cells x genes; LIGER/Seurat convention is genes x cells.
+  counts <- Matrix::t(as(X, "CsparseMatrix"))
+  rownames(counts) <- rownames(adata$var)
+  colnames(counts) <- rownames(adata$obs)
+  if (any(counts < 0)) {
+    stop("Expression matrix contains negative values. LIGER requires raw ",
+         "counts -- check --layer / the h5ad's X matrix.", call. = FALSE)
+  }
+  message(sprintf("Loaded h5ad: %d genes x %d cells", nrow(counts), ncol(counts)))
+  structure(list(counts = counts, meta = as.data.frame(adata$obs)), class = "h5ad_data")
+}
+
+#' Cell metadata of a Seurat or "h5ad_data" object.
+get_cell_meta <- function(obj) {
+  if (inherits(obj, "h5ad_data")) obj$meta else obj@meta.data
+}
+
+#' Subset a Seurat or "h5ad_data" object to cells (logical mask or names).
+subset_cells <- function(obj, cells) {
+  if (inherits(obj, "h5ad_data")) {
+    obj$counts <- obj$counts[, cells, drop = FALSE]
+    obj$meta   <- obj$meta[colnames(obj$counts), , drop = FALSE]
+    return(obj)
+  }
+  obj[, cells]
 }

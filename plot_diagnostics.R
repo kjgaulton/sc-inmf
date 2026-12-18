@@ -9,7 +9,7 @@
 # Usage:
 #   Rscript plot_diagnostics.R \
 #       --outdir  /path/to/results \
-#       [--seurat /path/to/obj.rds] \
+#       [--seurat /path/to/obj.rds | --h5ad /path/to/data.h5ad] \
 #       [--pdf    /path/to/diagnostics.pdf] \
 #       [--n_top  20] \
 #       [--max_cells 5000] \
@@ -19,7 +19,7 @@
 #   ggplot2, dplyr, tidyr, readr, scales, pheatmap, cowplot
 # Optional packages (gracefully skipped if absent):
 #   ggrepel  — factor scatter labels
-#   Seurat   — UMAP feature plots (only with --seurat)
+#   Seurat/anndata — UMAP feature plots (only with --seurat / --h5ad)
 # ============================================================
 
 suppressPackageStartupMessages({
@@ -40,6 +40,8 @@ opt_list <- list(
   make_option("--outdir",        type="character", help="Pipeline output directory [required]"),
   make_option("--seurat",        type="character", default=NULL,
               help="Seurat RDS with UMAP for feature plots [optional]"),
+  make_option("--h5ad",          type="character", default=NULL,
+              help="AnnData .h5ad with obsm['X_umap'] for feature plots, alternative to --seurat [optional]"),
   make_option("--pdf",           type="character", default=NULL,
               help="Output PDF path [default: <outdir>/diagnostics.pdf]"),
   make_option("--n_top",         type="integer",   default=20,
@@ -721,21 +723,33 @@ if (!is.null(top_genes) && n_factors > 0) {
 }
 
 # ============================================================
-# OPTIONAL: UMAP FEATURE PLOTS (requires --seurat)
+# OPTIONAL: UMAP FEATURE PLOTS (requires --seurat or --h5ad)
 # ============================================================
-if (!is.null(opt$seurat)) {
+if (!is.null(opt$seurat) || !is.null(opt$h5ad)) {
   tryCatch({
-    suppressPackageStartupMessages(library(Seurat))
-    message("\nLoading Seurat object for UMAP feature plots...")
-    sobj <- readRDS(opt$seurat)
-
-    red_names <- tolower(names(sobj@reductions))
-    umap_key  <- names(sobj@reductions)[which(red_names %in% c("umap","wnn.umap","umap.rna"))[1]]
+    if (!is.null(opt$h5ad)) {
+      suppressPackageStartupMessages(library(anndata))
+      message("\nLoading h5ad for UMAP feature plots...")
+      adata     <- anndata::read_h5ad(opt$h5ad)
+      obj_meta  <- adata$obs
+      # scanpy convention: obsm key 'X_umap' (or WNN/RNA-specific variants)
+      red_names <- tolower(names(adata$obsm))
+      umap_key  <- names(adata$obsm)[which(red_names %in% c("x_umap","x_wnn.umap","x_umap.rna"))[1]]
+      umap_emb  <- if (!is.na(umap_key)) { m <- as.matrix(adata$obsm[[umap_key]])[, 1:2]; rownames(m) <- rownames(obj_meta); m }
+    } else {
+      suppressPackageStartupMessages(library(Seurat))
+      message("\nLoading Seurat object for UMAP feature plots...")
+      sobj      <- readRDS(opt$seurat)
+      obj_meta  <- sobj@meta.data
+      red_names <- tolower(names(sobj@reductions))
+      umap_key  <- names(sobj@reductions)[which(red_names %in% c("umap","wnn.umap","umap.rna"))[1]]
+      umap_emb  <- if (!is.na(umap_key)) sobj@reductions[[umap_key]]@cell.embeddings[, 1:2]
+    }
 
     if (is.na(umap_key)) {
       message("No UMAP reduction found — skipping UMAP plots.")
     } else {
-      umap_df <- as.data.frame(sobj@reductions[[umap_key]]@cell.embeddings[, 1:2])
+      umap_df <- as.data.frame(umap_emb)
       names(umap_df) <- c("UMAP_1","UMAP_2")
       umap_df$cell_id <- rownames(umap_df)
 
@@ -748,7 +762,7 @@ if (!is.null(opt$seurat)) {
 
       # ---- Helper: categorical UMAP for a single metadata column ----
       plot_meta_umap <- function(col_name, title_prefix="UMAP") {
-        vals <- sobj@meta.data[umap_df$cell_id, col_name]
+        vals <- obj_meta[umap_df$cell_id, col_name]
         if (is.null(vals) || all(is.na(vals))) {
           message("  Skipping '", col_name, "' — all NA or not found")
           return(invisible(NULL))
@@ -790,7 +804,7 @@ if (!is.null(opt$seurat)) {
 
       # ---- Cell type UMAP (--cell_type_col) ----
       if (!is.null(opt$cell_type_col) &&
-          opt$cell_type_col %in% names(sobj@meta.data)) {
+          opt$cell_type_col %in% names(obj_meta)) {
         print(plot_meta_umap(opt$cell_type_col, "UMAP"))
       }
 
@@ -801,7 +815,7 @@ if (!is.null(opt$seurat)) {
         # Remove any already plotted via --cell_type_col to avoid duplicates
         meta_col_list <- setdiff(meta_col_list, opt$cell_type_col)
 
-        valid_meta <- meta_col_list[meta_col_list %in% names(sobj@meta.data)]
+        valid_meta <- meta_col_list[meta_col_list %in% names(obj_meta)]
         missing    <- setdiff(meta_col_list, valid_meta)
         if (length(missing) > 0)
           message("  --meta_cols not found in Seurat metadata: ",
